@@ -420,6 +420,8 @@ def design_ideal_geometry(*, real_inlet_relative_flow_mach: float,
                       outlet_passage_pitch=float(outlet_passage_pitch),
                       max_flow_turning_increment=max_flow_turning_increment,
                       coordinate_scale="vortex sonic radius r*",
+                      lower_surface_radius=r_low,
+                      upper_surface_radius=r_up,
                       ideal_outlet_relative_flow_mach=float(ideal_outlet_relative_flow_mach),
                       outlet_metal_angle=float(outlet_metal_angle),
                       trailing_edge_thickness=float(inlet_passage_pitch - outlet_passage_pitch))

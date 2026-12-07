@@ -374,6 +374,11 @@ the Mach-number row at the same station.
 provides `x`, `y`, `relative_flow_mach` and `metal_angle` arrays at matching stations. The local `metal_angle` array is
 stored in degrees.
 
+Each rotor `BladeShape` stores `lower_surface_radius` (pressure side) and `upper_surface_radius` (suction side).
+These are the ideal constant-Mach vortex arc radii, expressed as $r/r^{\ast}$ for nondimensional shapes and in metres
+after `dimensionalize()`. `BladeShape.scaled(...)` scales both radii with the coordinates. BL-corrected shapes retain
+the underlying ideal arc radii; the displaced surfaces themselves are not exact circles.
+
 Each `BladeShape` also stores `ideal_outlet_relative_flow_mach`, signed `outlet_metal_angle`,
 `leading_edge_thickness` and `trailing_edge_thickness`. Thicknesses use the shape's length scale and are scaled
 by `BladeShape.scaled(...)`. These thicknesses are circumferential projections of LE and TE. Shape-level TE thickness
@@ -531,6 +536,14 @@ Mach and Prandtl-Meyer angle.
 The calculation is a feasibility screen and does not alter the coordinates. Its direct output is `starting_result`,
 including `maximum_starting_ideal_inlet_relative_flow_mach` and `starts_supersonically`. Applicability should be judged
 from the throughflow Mach number: subsonic axial velocity will not cause a normal shock across the axial inlet plane.
+
+Both values are returned together by `calculate_starting_limit(...)` and stored on the blade when
+`calculate_starting=True`:
+
+```python
+starts = blade.starting_result.starts_supersonically
+maximum_relative_mach = blade.starting_result.maximum_starting_ideal_inlet_relative_flow_mach
+```
 
 #### Code implementation of `SupersonicRotorBlade`
 

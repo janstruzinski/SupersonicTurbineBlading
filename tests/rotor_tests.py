@@ -900,6 +900,34 @@ def test_dimensionalization_uses_mean_radius_and_blade_count():
     )
 
 
+@pytest.mark.parametrize("calculate_boundary_layer", [False, True])
+def test_rotor_shapes_store_and_scale_vortex_arc_radii(calculate_boundary_layer):
+    blade = make_blade(calculate_boundary_layer=calculate_boundary_layer)
+    ideal = blade.nondimensional_shapes.uncorrected
+    for surface_name, radius_name, mach in (
+        ("pressure_surface", "lower_surface_radius", blade.lower_surface_relative_flow_mach),
+        ("suction_surface", "upper_surface_radius", blade.upper_surface_relative_flow_mach),
+    ):
+        surface = getattr(ideal, surface_name)
+        arc = np.isclose(surface.relative_flow_mach, mach, rtol=0.0, atol=1.0e-12)
+        assert np.count_nonzero(arc) >= 3
+        assert np.allclose(np.hypot(surface.x[arc], surface.y[arc]), getattr(ideal, radius_name),
+                           rtol=1.0e-12, atol=0.0)
+    assert ideal.lower_surface_radius > ideal.upper_surface_radius > 0.0
+
+    dimensional = blade.dimensionalize()
+    for name in ("uncorrected", "corrected"):
+        shape = getattr(blade.nondimensional_shapes, name)
+        scaled = getattr(dimensional, name)
+        if shape is None:
+            assert scaled is None
+            continue
+        for radius_name in ("lower_surface_radius", "upper_surface_radius"):
+            assert getattr(shape, radius_name) == getattr(ideal, radius_name)
+            assert math.isclose(getattr(scaled, radius_name),
+                                getattr(shape, radius_name) * blade.sonic_radius_scale, rel_tol=1.0e-12)
+
+
 def test_finite_leading_edge_separates_total_and_passage_pitch():
     ratio = 0.20
     blade = make_blade(leading_edge_thickness_over_total_pitch=ratio)
@@ -964,6 +992,21 @@ def test_starting_flag():
     assert skipped.starting_result is None
     assert calculated.starting_result is not None
     assert calculated.starting_result.maximum_starting_ideal_inlet_relative_flow_mach > 1.0
+    assert calculated.starting_result.starts_supersonically == (
+        calculated.ideal_inlet_relative_flow_mach
+        <= calculated.starting_result.maximum_starting_ideal_inlet_relative_flow_mach)
+
+
+@pytest.mark.parametrize("offset, starts", [(-0.01, True), (0.0, True), (0.01, False)])
+def test_starting_result_returns_limit_and_flag_on_both_sides(offset, starts):
+    reference = calculate_starting_limit(2.5, 1.75, 2.95, 1.4)
+    maximum_mach = reference.maximum_starting_ideal_inlet_relative_flow_mach
+    specified_mach = maximum_mach + offset
+    result = calculate_starting_limit(specified_mach, 1.75, 2.95, 1.4)
+
+    assert result.maximum_starting_ideal_inlet_relative_flow_mach == maximum_mach
+    assert result.specified_ideal_inlet_relative_flow_mach == specified_mach
+    assert result.starts_supersonically is starts
 
 
 def test_starting_weight_flow_matches_nasa_tn_d_4421():

@@ -23,7 +23,8 @@ def calculate_starting_limit(ideal_inlet_relative_flow_mach: float, lower_surfac
     :param float lower_surface_relative_flow_mach: Constant pressure-side vortex flow Mach, -.
     :param float upper_surface_relative_flow_mach: Constant suction-side vortex flow Mach, -.
     :param float gamma: Frozen specific-heat ratio, -.
-    :return: Starting limit and the intermediate NASA TN D-4421 diagnostics.
+    :return: Maximum starting relative inlet Mach, the ``starts_supersonically`` flag for the specified Mach,
+        and the intermediate NASA TN D-4421 diagnostics.
     :rtype: StartingResult
     :raises ValueError: If a required integral leaves its real domain or a starting root cannot be bracketed.
     """

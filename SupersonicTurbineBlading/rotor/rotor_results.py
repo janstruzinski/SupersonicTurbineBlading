@@ -45,6 +45,8 @@ class BladeShape:
 
     :ivar pressure_surface: Pressure-side surface forming the upper boundary of the stored passage.
     :ivar suction_surface: Suction-side surface forming the lower boundary of the stored passage.
+    :ivar float | None lower_surface_radius: Ideal lower (pressure) blade-surface arc radius in the active length scale.
+    :ivar float | None upper_surface_radius: Ideal upper (suction) blade-surface arc radius in the active length scale.
     :ivar float chord: Axial blade chord in the active length scale.
     :ivar float inlet_passage_pitch: Open inlet passage width in the active length scale.
     :ivar float outlet_passage_pitch: Open outlet passage width in the active length scale.
@@ -70,6 +72,8 @@ class BladeShape:
     leading_edge_thickness: float = 0.0
     trailing_edge_thickness: float = 0.0
     thickness_matching_iteration_count: int | None = None
+    lower_surface_radius: float | None = None
+    upper_surface_radius: float | None = None
 
     def scaled(self, factor: float, scale_name: str) -> BladeShape:
         """Return a geometrically scaled copy.
@@ -82,6 +86,10 @@ class BladeShape:
 
         return replace(self, pressure_surface=self.pressure_surface.scaled(factor),
                           suction_surface=self.suction_surface.scaled(factor),
+                          lower_surface_radius=(None if self.lower_surface_radius is None
+                                                else self.lower_surface_radius * factor),
+                          upper_surface_radius=(None if self.upper_surface_radius is None
+                                                else self.upper_surface_radius * factor),
                           chord=self.chord * factor,
                           inlet_passage_pitch=self.inlet_passage_pitch * factor,
                           outlet_passage_pitch=self.outlet_passage_pitch * factor,
