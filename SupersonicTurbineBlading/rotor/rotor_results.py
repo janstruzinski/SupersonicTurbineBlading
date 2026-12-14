@@ -114,18 +114,23 @@ class BladeShapes:
 class StartingResult:
     """Store the supersonic-starting result calculated by NASA TN D-4421.
 
-    :ivar float maximum_starting_ideal_inlet_relative_flow_mach: Largest inlet Mach that the passage can start, -.
-    :ivar float maximum_starting_ideal_inlet_relative_prandtl_meyer_angle: Corresponding Prandtl--Meyer angle, deg.
-    :ivar float specified_ideal_inlet_relative_flow_mach: Rotor-relative inlet Mach supplied to the starting test, -.
-    :ivar bool starts_supersonically: Whether the specified design lies below the calculated starting limit.
+    On a rotor, the maximum and reference inlet Mach refer to the passage-entry
+    state after LE correction when enabled, or the upstream state before
+    correction when disabled. Standalone results use the inlet state supplied by
+    the caller.
+
+    :ivar float maximum_starting_inlet_relative_flow_mach: Maximum starting Mach at the selected inlet state, -.
+    :ivar float maximum_starting_inlet_relative_prandtl_meyer_angle: Corresponding Prandtl--Meyer angle, deg.
+    :ivar float reference_inlet_relative_flow_mach: Rotor-relative Mach at the selected inlet state, -.
+    :ivar bool starts_supersonically: Whether the reference inlet Mach is at or below the calculated starting limit.
     :ivar float critical_vortex_constant: Vortex constant at maximum swallowed flow.
     :ivar float two_dimensional_flow_reduction: NASA TN D-4421 flow-reduction factor, -.
     :ivar float weight_flow_parameter: NASA TN D-4421 weight-flow parameter, -.
     """
 
-    maximum_starting_ideal_inlet_relative_flow_mach: float
-    maximum_starting_ideal_inlet_relative_prandtl_meyer_angle: float
-    specified_ideal_inlet_relative_flow_mach: float
+    maximum_starting_inlet_relative_flow_mach: float
+    maximum_starting_inlet_relative_prandtl_meyer_angle: float
+    reference_inlet_relative_flow_mach: float
     starts_supersonically: bool
     critical_vortex_constant: float
     two_dimensional_flow_reduction: float

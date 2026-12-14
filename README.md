@@ -534,7 +534,7 @@ constant that maximizes swallowed mass flow, equates that flow to the design sup
 Mach and Prandtl-Meyer angle.
 
 The calculation is a feasibility screen and does not alter the coordinates. Its direct output is `starting_result`,
-including `maximum_starting_ideal_inlet_relative_flow_mach` and `starts_supersonically`. Applicability should be judged
+including `maximum_starting_inlet_relative_flow_mach` and `starts_supersonically`. Applicability should be judged
 from the throughflow Mach number: subsonic axial velocity will not cause a normal shock across the axial inlet plane.
 
 Both values are returned together by `calculate_starting_limit(...)` and stored on the blade when
@@ -542,8 +542,30 @@ Both values are returned together by `calculate_starting_limit(...)` and stored 
 
 ```python
 starts = blade.starting_result.starts_supersonically
-maximum_relative_mach = blade.starting_result.maximum_starting_ideal_inlet_relative_flow_mach
+maximum_relative_mach = blade.starting_result.maximum_starting_inlet_relative_flow_mach
 ```
+
+The maximum and reference Mach numbers use the inlet reference selected by the LE correction:
+
+| `use_leading_edge_entry_correction` | Reference for the maximum starting Mach | Mach compared with the starting limit  |
+|---|---|----------------------------------------|
+| `True` | Passage-entry relative Mach **after LE correction**. | `blade.real_inlet_relative_flow_mach`  |
+| `False` | Upstream relative Mach **before LE correction**. | `blade.ideal_inlet_relative_flow_mach` |
+
+`starting_result.reference_inlet_relative_flow_mach` stores the selected Mach, and `starts_supersonically`
+is `True` when that Mach is at or below `maximum_starting_inlet_relative_flow_mach`. The corresponding maximum
+Prandtl-Meyer angle uses the same reference. With zero LE thickness, the two inlet states coincide.
+
+The NASA `START` calculations depend only on the two surface Mach numbers and frozen `gamma`, so its numerical maximum
+does not change when the LE correction is applied at fixed surface Mach numbers and `gamma`. The LE correction
+selects the inlet state to which that Mach number limit applies and which is used for the starting flag. The maximum
+Mach number before LE correction is not mapped back through an inverse LE correction if it is switched on. For finite
+LE thickness and LE correction switched on, NASA `START` remains an engineering approximation; NACA RM L52B06 (p. 14)
+requires thickened leading-edge sections to be "investigated individually".
+
+When calling `calculate_starting_limit(...)` standalone, pass the Mach at the desired inlet reference as its first
+argument (`inlet_relative_flow_mach`). The function applies no LE correction itself and returns the maximum
+and starting flag for that supplied reference.
 
 #### Code implementation of `SupersonicRotorBlade`
 

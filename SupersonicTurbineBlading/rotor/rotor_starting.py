@@ -12,18 +12,24 @@ from ..gas_dynamics import critical_velocity_ratio, mach_from_critical_velocity_
 from .rotor_results import StartingResult
 
 
-def calculate_starting_limit(ideal_inlet_relative_flow_mach: float, lower_surface_relative_flow_mach: float,
+def calculate_starting_limit(inlet_relative_flow_mach: float, lower_surface_relative_flow_mach: float,
                              upper_surface_relative_flow_mach: float, gamma: float) -> StartingResult:
     """Port the ``START`` calculation in NASA TN D-4421.
 
     The result is the largest relative inlet Mach number that can swallow the
     assumed passage-spanning normal shock for the selected vortex radii.
 
-    :param float ideal_inlet_relative_flow_mach: Specified rotor-relative far-field inlet flow Mach, -.
+    The reference Mach and returned maximum refer to the same inlet state. The
+    rotor supplies the passage-entry Mach after LE correction when that correction
+    is enabled, and the upstream Mach before correction otherwise. Standalone
+    callers supply the Mach at their chosen inlet state; this function does not
+    apply the LE correction itself.
+
+    :param float inlet_relative_flow_mach: Rotor-relative Mach before or after LE correction, as selected by the caller, -.
     :param float lower_surface_relative_flow_mach: Constant pressure-side vortex flow Mach, -.
     :param float upper_surface_relative_flow_mach: Constant suction-side vortex flow Mach, -.
     :param float gamma: Frozen specific-heat ratio, -.
-    :return: Maximum starting relative inlet Mach, the ``starts_supersonically`` flag for the specified Mach,
+    :return: Maximum starting relative inlet Mach, the ``starts_supersonically`` flag for the reference Mach number given,
         and the intermediate NASA TN D-4421 diagnostics.
     :rtype: StartingResult
     :raises ValueError: If a required integral leaves its real domain or a starting root cannot be bracketed.
@@ -145,9 +151,9 @@ def calculate_starting_limit(ideal_inlet_relative_flow_mach: float, lower_surfac
     # NASA START uses CINTGR (OFACT) for WSTAR, distinct from the
     # BINTGR (CFACT) integral used above for the flow reduction.
     weight_flow_parameter = (1.0 / gamma_plus) ** (gamma_plus / (2.0 * gamma_minus)) * q_integral
-    return StartingResult(maximum_starting_ideal_inlet_relative_flow_mach=maximum_mach,
-        maximum_starting_ideal_inlet_relative_prandtl_meyer_angle=maximum_prandtl_meyer_angle,
-        specified_ideal_inlet_relative_flow_mach=ideal_inlet_relative_flow_mach,
-        starts_supersonically=ideal_inlet_relative_flow_mach <= maximum_mach,
+    return StartingResult(maximum_starting_inlet_relative_flow_mach=maximum_mach,
+        maximum_starting_inlet_relative_prandtl_meyer_angle=maximum_prandtl_meyer_angle,
+        reference_inlet_relative_flow_mach=inlet_relative_flow_mach,
+        starts_supersonically=bool(inlet_relative_flow_mach <= maximum_mach),
         critical_vortex_constant=k_max, two_dimensional_flow_reduction=flow_reduction,
         weight_flow_parameter=weight_flow_parameter)

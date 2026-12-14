@@ -452,7 +452,11 @@ class SupersonicRotorBlade:
                 self._assemble_cad_profile(self.nondimensional_shapes.corrected)
         self.uncorrected_blade_profile_x_CAD, self.uncorrected_blade_profile_y_CAD = \
             self._assemble_cad_profile(self.nondimensional_shapes.uncorrected)
-        self.starting_result = (calculate_starting_limit(self.ideal_inlet_relative_flow_mach,
+        # Compare the starting limit with the inlet state selected by the LE correction.
+        reference_inlet_relative_flow_mach = (self.real_inlet_relative_flow_mach
+                                             if self.use_leading_edge_entry_correction
+                                             else self.ideal_inlet_relative_flow_mach)
+        self.starting_result = (calculate_starting_limit(reference_inlet_relative_flow_mach,
                                                          self.lower_surface_relative_flow_mach,
                                                          self.upper_surface_relative_flow_mach, self.gamma)
                                 if self.calculate_starting else None)

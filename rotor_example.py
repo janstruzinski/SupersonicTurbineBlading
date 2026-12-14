@@ -50,8 +50,8 @@ print(f"Final ideal outlet relative Mach: {blade.ideal_outlet_relative_flow_mach
 # blade.nondimensional_shapes.corrected.ideal_outlet_relative_flow_mach  (when BL is enabled)
 print(f"Solidity: {blade.solidity:.3f}")
 if blade.starting_result is not None:
-    print("Maximum starting ideal inlet relative flow Mach: "
-          f"{blade.starting_result.maximum_starting_ideal_inlet_relative_flow_mach:.3f}")
+    print("Maximum starting inlet relative flow Mach: "
+          f"{blade.starting_result.maximum_starting_inlet_relative_flow_mach:.3f}")
 
 blade.dimensionalize()
 # CAD-ready BL-corrected single-blade profile [mm]; None when calculate_boundary_layer=False.

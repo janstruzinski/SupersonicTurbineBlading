@@ -991,21 +991,45 @@ def test_starting_flag():
     calculated = make_blade(calculate_starting=True)
     assert skipped.starting_result is None
     assert calculated.starting_result is not None
-    assert calculated.starting_result.maximum_starting_ideal_inlet_relative_flow_mach > 1.0
+    assert calculated.starting_result.maximum_starting_inlet_relative_flow_mach > 1.0
+    assert (calculated.starting_result.reference_inlet_relative_flow_mach
+            == calculated.real_inlet_relative_flow_mach)
     assert calculated.starting_result.starts_supersonically == (
-        calculated.ideal_inlet_relative_flow_mach
-        <= calculated.starting_result.maximum_starting_ideal_inlet_relative_flow_mach)
+        calculated.real_inlet_relative_flow_mach
+        <= calculated.starting_result.maximum_starting_inlet_relative_flow_mach)
+
+
+@pytest.mark.parametrize("correction, starts", [(False, False), (True, True)])
+def test_starting_reference_follows_leading_edge_correction(correction, starts):
+    blade = make_blade(calculate_boundary_layer=False, calculate_starting=True,
+                       leading_edge_thickness_over_total_pitch=0.10,
+                       use_leading_edge_entry_correction=correction)
+    result = blade.starting_result
+    selected_mach = (blade.real_inlet_relative_flow_mach if correction else blade.ideal_inlet_relative_flow_mach)
+    standalone = calculate_starting_limit(selected_mach, blade.lower_surface_relative_flow_mach,
+                                         blade.upper_surface_relative_flow_mach, blade.gamma)
+
+    assert result.reference_inlet_relative_flow_mach == selected_mach
+    assert result == standalone
+    assert result.starts_supersonically is starts
+    assert blade.ideal_inlet_relative_flow_mach > result.maximum_starting_inlet_relative_flow_mach
+    if correction:
+        assert blade.real_inlet_relative_flow_mach < result.maximum_starting_inlet_relative_flow_mach
+    else:
+        assert blade.real_inlet_relative_flow_mach == blade.ideal_inlet_relative_flow_mach
 
 
 @pytest.mark.parametrize("offset, starts", [(-0.01, True), (0.0, True), (0.01, False)])
 def test_starting_result_returns_limit_and_flag_on_both_sides(offset, starts):
     reference = calculate_starting_limit(2.5, 1.75, 2.95, 1.4)
-    maximum_mach = reference.maximum_starting_ideal_inlet_relative_flow_mach
+    maximum_mach = reference.maximum_starting_inlet_relative_flow_mach
     specified_mach = maximum_mach + offset
-    result = calculate_starting_limit(specified_mach, 1.75, 2.95, 1.4)
+    result = calculate_starting_limit(inlet_relative_flow_mach=specified_mach,
+                                      lower_surface_relative_flow_mach=1.75,
+                                      upper_surface_relative_flow_mach=2.95, gamma=1.4)
 
-    assert result.maximum_starting_ideal_inlet_relative_flow_mach == maximum_mach
-    assert result.specified_ideal_inlet_relative_flow_mach == specified_mach
+    assert result.maximum_starting_inlet_relative_flow_mach == maximum_mach
+    assert result.reference_inlet_relative_flow_mach == specified_mach
     assert result.starts_supersonically is starts
 
 
@@ -1018,7 +1042,7 @@ def test_starting_weight_flow_matches_nasa_tn_d_4421():
     upper = mach_from_prandtl_meyer(math.radians(59.0), gamma)
     result = calculate_starting_limit(2.5, lower, upper, gamma)
     assert math.isclose(result.weight_flow_parameter, 0.05159687410257242, rel_tol=1.0e-9)
-    assert math.isclose(result.maximum_starting_ideal_inlet_relative_prandtl_meyer_angle,
+    assert math.isclose(result.maximum_starting_inlet_relative_prandtl_meyer_angle,
                         40.516074519798764, rel_tol=1.0e-9)
 
 
@@ -1026,7 +1050,7 @@ def test_starting_weight_flow_is_zero_for_equal_surface_mach():
     result = calculate_starting_limit(2.5, 2.0, 2.0, 1.4)
     assert result.weight_flow_parameter == 0.0
     assert result.two_dimensional_flow_reduction == 0.0
-    assert math.isfinite(result.maximum_starting_ideal_inlet_relative_flow_mach)
+    assert math.isfinite(result.maximum_starting_inlet_relative_flow_mach)
 
 
 def test_plot_pairs_opposite_surfaces_at_common_leading_edges():
