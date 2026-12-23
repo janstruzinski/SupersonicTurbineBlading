@@ -3,6 +3,7 @@
 from .rotor_blade import SupersonicRotorBlade
 from .rotor_geometry import GeometryError, design_ideal_geometry
 from .rotor_results import BladeShape, BladeShapes, DimensionalBladeShapes, FlowStateTable, StartingResult
+from .rotor_starting import calculate_starting_flow_reduction
 
 __all__ = [
     "BladeShape",
@@ -12,4 +13,5 @@ __all__ = [
     "GeometryError",
     "StartingResult",
     "SupersonicRotorBlade",
+    "calculate_starting_flow_reduction",
     "design_ideal_geometry"]

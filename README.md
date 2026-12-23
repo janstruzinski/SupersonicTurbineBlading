@@ -567,6 +567,21 @@ When calling `calculate_starting_limit(...)` standalone, pass the Mach at the de
 argument (`inlet_relative_flow_mach`). The function applies no LE correction itself and returns the maximum
 and starting flag for that supplied reference.
 
+The two-dimensional flow-reduction factor $C$ can also be calculated independently from the vortex-radius ratio
+$R_u/R_l$ and frozen `gamma`:
+
+```python
+from SupersonicTurbineBlading import calculate_starting_flow_reduction
+
+C = calculate_starting_flow_reduction(radius_ratio=0.8, gamma=1.4)
+```
+
+This example gives $C \approx 0.00495755$; the flow-capacity multiplier is $1-C$.
+Here $R_u$ and $R_l$ are the upper- and lower-surface vortex radii, with $R_u/R_l = M_l^\ast/M_u^\ast$.
+The ratio must satisfy $0 < R_u/R_l \leq 1$, and `gamma` must be finite and greater than one. Equal radii give
+`C = 0`. The complete starting calculation shares this vortex-flow calculation and also returns `C` as
+`starting_result.two_dimensional_flow_reduction`.
+
 #### Code implementation of `SupersonicRotorBlade`
 
 The ideal rotor design follows this sequence:

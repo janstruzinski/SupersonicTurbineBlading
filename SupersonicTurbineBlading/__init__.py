@@ -5,6 +5,7 @@ from .common_results import BoundaryLayerResult, SurfaceCoordinates
 from .fluid import Fluid, FluidPropertyError, FluidState
 from .rotor.rotor_blade import SupersonicRotorBlade
 from .rotor.rotor_results import BladeShape, BladeShapes, DimensionalBladeShapes, FlowStateTable, StartingResult
+from .rotor.rotor_starting import calculate_starting_flow_reduction
 from .stator.stator_geometry import ContourMethod
 from .stator.stator_results import DimensionalNozzleShapes, NozzleShape, NozzleShapes
 from .stator.stator_nozzle import StatorDesignConvergenceError, SupersonicStatorNozzle
@@ -29,4 +30,5 @@ __all__ = [
     "SupersonicRotorBlade",
     "SupersonicStatorNozzle",
     "SurfaceCoordinates",
+    "calculate_starting_flow_reduction",
 ]
