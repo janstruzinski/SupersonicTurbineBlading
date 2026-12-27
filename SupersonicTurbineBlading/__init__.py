@@ -4,6 +4,7 @@ from .boundary_layer.boundary_layer_solver import BoundaryLayerError, BoundaryLa
 from .common_results import BoundaryLayerResult, SurfaceCoordinates
 from .fluid import Fluid, FluidPropertyError, FluidState
 from .rotor.rotor_blade import SupersonicRotorBlade
+from .rotor.rotor_entry import calculate_leading_edge_entry_conditions
 from .rotor.rotor_results import BladeShape, BladeShapes, DimensionalBladeShapes, FlowStateTable, StartingResult
 from .rotor.rotor_starting import calculate_starting_flow_reduction
 from .stator.stator_geometry import ContourMethod
@@ -30,5 +31,6 @@ __all__ = [
     "SupersonicRotorBlade",
     "SupersonicStatorNozzle",
     "SurfaceCoordinates",
+    "calculate_leading_edge_entry_conditions",
     "calculate_starting_flow_reduction",
 ]

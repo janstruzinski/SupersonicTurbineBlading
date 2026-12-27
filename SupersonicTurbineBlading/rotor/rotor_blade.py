@@ -8,12 +8,13 @@ from dataclasses import dataclass, replace
 from typing import Literal
 
 import numpy as np
-from scipy.optimize import fixed_point, least_squares, toms748
+from scipy.optimize import fixed_point, least_squares
 
 from ..boundary_layer.boundary_layer_solver import BoundaryLayerError, BoundaryLayerMode, solve_boundary_layer
 from ..common_results import BoundaryLayerResult, SurfaceCoordinates
 from ..fluid import Fluid, FluidState
-from ..gas_dynamics import isentropic_area_ratio, mach_from_prandtl_meyer, prandtl_meyer_angle
+from ..gas_dynamics import mach_from_prandtl_meyer, prandtl_meyer_angle
+from .rotor_entry import calculate_leading_edge_entry_conditions
 from .rotor_geometry import GeometryError, design_ideal_geometry
 from .rotor_results import BladeShape, BladeShapes, DimensionalBladeShapes, FlowStateTable
 from .rotor_starting import calculate_starting_limit
@@ -582,102 +583,26 @@ class SupersonicRotorBlade:
     def _passage_entry_conditions(self) -> tuple[float, float]:
         """Return finite-thickness MOC entrance Mach and angle.
 
-        The external-wave construction in NACA RM L52B06, p. 11, combines
-
-        ``Ae/Ai = (1 - t/G_total)*cos(beta_e)/cos(beta_i)``
-
-        with the isentropic area--Mach relation and a Prandtl--Meyer
-        turning compatibility relation. The NACA RM L52B06 inlet direction is
-        signed opposite to this API's positive rotor-inlet angle. After
-        translating that sign convention, the magnitude used here obeys
-
-        ``beta_e = beta_i + nu_e - nu_i``.
-
-        Of the possible mathematical intersections, the one closest to the
-        far-field Mach is the NACA RM L52B06 weak-wave solution.
+        Use the standalone leading-edge entry correction while retaining the
+        blade's correction switch and design-convergence exception.
 
         :return: Passage-entry rotor-relative Mach number and signed flow angle, degrees.
         :rtype: tuple[float, float]
         :raises DesignConvergenceError: If no physical weak-wave intersection can be found.
         """
 
-        ideal_inlet_relative_flow_mach = self.ideal_inlet_relative_flow_mach
-        ideal_inlet_relative_flow_angle_rad = math.radians(self.ideal_inlet_relative_flow_angle)
-        thickness_ratio = self.leading_edge_thickness_over_total_pitch
-        if not self.use_leading_edge_entry_correction or thickness_ratio == 0.0:
-            return ideal_inlet_relative_flow_mach, self.ideal_inlet_relative_flow_angle
+        if not self.use_leading_edge_entry_correction:
+            return self.ideal_inlet_relative_flow_mach, self.ideal_inlet_relative_flow_angle
 
-        ideal_inlet_relative_axial_flow_mach = \
-            ideal_inlet_relative_flow_mach * math.cos(ideal_inlet_relative_flow_angle_rad)
-        if ideal_inlet_relative_axial_flow_mach >= 1.0:
-            warnings.warn("the finite-leading-edge external-wave entry correction "
-                "is being used with supersonic rotor-relative axial Mach "
-                f"({ideal_inlet_relative_axial_flow_mach:.6g}); NACA RM L52B06 derives this method for "
-                "subsonic axial inflow",
-                RuntimeWarning,
-                stacklevel=3)
-
-        gamma = self.gamma
-        ideal_inlet_relative_prandtl_meyer_angle = float(prandtl_meyer_angle(ideal_inlet_relative_flow_mach, gamma))
-        ideal_inlet_relative_flow_area_ratio = float(isentropic_area_ratio(ideal_inlet_relative_flow_mach, gamma))
-
-        def state(real_inlet_relative_flow_mach: float) -> tuple[float, float]:
-            """Return continuity residual and passage angle for one Mach trial.
-
-            :param float real_inlet_relative_flow_mach: Passage-entry relative flow Mach trial.
-            :return: Area-continuity residual and corresponding signed angle in radians.
-            :rtype: tuple[float, float]
-            """
-
-            real_inlet_relative_prandtl_meyer_angle = float(prandtl_meyer_angle(real_inlet_relative_flow_mach, gamma))
-            real_inlet_relative_flow_angle_rad = (ideal_inlet_relative_flow_angle_rad
-                                                  + real_inlet_relative_prandtl_meyer_angle
-                                                  - ideal_inlet_relative_prandtl_meyer_angle)
-            if not 0.0 < real_inlet_relative_flow_angle_rad < 0.5 * math.pi:
-                return math.nan, real_inlet_relative_flow_angle_rad
-            area_ratio = (float(isentropic_area_ratio(real_inlet_relative_flow_mach, gamma))
-                          / ideal_inlet_relative_flow_area_ratio)
-            geometric_ratio = (1.0 - thickness_ratio) * math.cos(real_inlet_relative_flow_angle_rad) \
-                              / math.cos(ideal_inlet_relative_flow_angle_rad)
-            return area_ratio - geometric_ratio, real_inlet_relative_flow_angle_rad
-
-        # Locate all physical sign changes, then select the one closest to
-        # Mi. This deliberately retains the small-disturbance/weak-wave root.
-        samples = np.linspace(math.nextafter(1.0, math.inf), ideal_inlet_relative_flow_mach, 600)
-        brackets: list[tuple[float, float]] = []
-        previous_real_inlet_relative_flow_mach: float | None = None
-        previous_residual: float | None = None
-        for sample in samples:
-            residual, _ = state(float(sample))
-            if not math.isfinite(residual):
-                continue
-            if previous_residual is not None:
-                if residual == 0.0:
-                    brackets.append((float(sample), float(sample)))
-                elif previous_residual * residual < 0.0:
-                    brackets.append((previous_real_inlet_relative_flow_mach, float(sample)))
-            previous_real_inlet_relative_flow_mach = float(sample)
-            previous_residual = residual
-
-        if not brackets:
-            raise DesignConvergenceError(
-                "the finite-leading-edge external-wave equations have no "
-                "physical weak-wave passage-entry solution for the supplied "
-                "t_LE/G_total and far-field rotor-relative inlet state")
-
-        lower_real_inlet_relative_flow_mach, upper_real_inlet_relative_flow_mach = brackets[-1]
-        if lower_real_inlet_relative_flow_mach == upper_real_inlet_relative_flow_mach:
-            real_inlet_relative_flow_mach = lower_real_inlet_relative_flow_mach
-        else:
-            # The scan above chooses the weak-wave branch; TOMS 748 then refines only that physical intersection.
-            real_inlet_relative_flow_mach = toms748(lambda mach: state(mach)[0],
-                lower_real_inlet_relative_flow_mach,
-                upper_real_inlet_relative_flow_mach, xtol=1.0e-13 * ideal_inlet_relative_flow_mach,
-                rtol=1.0e-14, maxiter=100)
-        residual, real_inlet_relative_flow_angle_rad = state(real_inlet_relative_flow_mach)
-        if not math.isfinite(residual):
-            raise DesignConvergenceError("finite-leading-edge entry solution left the physical flow-angle domain")
-        return real_inlet_relative_flow_mach, math.degrees(real_inlet_relative_flow_angle_rad)
+        # Share the entry calculation with standalone off-design callers.
+        try:
+            return calculate_leading_edge_entry_conditions(
+                inlet_relative_flow_mach=self.ideal_inlet_relative_flow_mach,
+                inlet_relative_flow_angle=self.ideal_inlet_relative_flow_angle,
+                leading_edge_thickness_over_total_pitch=self.leading_edge_thickness_over_total_pitch,
+                gamma=self.gamma)
+        except (ValueError, RuntimeError) as error:
+            raise DesignConvergenceError(str(error)) from error
 
     def _validate_relative_design_inputs(self) -> None:
         """Check the NASA TN D-4421 domain after the velocity triangle.

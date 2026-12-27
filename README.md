@@ -83,6 +83,7 @@ SupersonicTurbineBlading/
 |   `-- boundary_layer_solver.py
 |-- rotor/
 |   |-- rotor_blade.py
+|   |-- rotor_entry.py
 |   |-- rotor_geometry.py
 |   |-- rotor_results.py
 |   `-- rotor_starting.py
@@ -508,6 +509,23 @@ the `real_inlet_*_flow_*` properties store the transformed entry state in both a
 the flag to `False` retains the finite metal thickness and pitch definitions but uses the far-field relative state
 directly. The code warns when the correction is requested for supersonic relative axial inflow because the NACA
 construction was derived for subsonic axial inflow.
+
+The same calculation is available without constructing a blade:
+
+```python
+from SupersonicTurbineBlading import calculate_leading_edge_entry_conditions
+
+M_entry, beta_entry_deg = calculate_leading_edge_entry_conditions(
+    inlet_relative_flow_mach=2.5,
+    inlet_relative_flow_angle=70.0,
+    leading_edge_thickness_over_total_pitch=0.05,
+    gamma=1.4,
+)
+```
+
+This gives `M_entry` approximately 2.47484024 and `beta_entry_deg` approximately 69.41007631.
+Both input and output flow angles are in degrees. The thickness ratio is `t_LE/pitch`,
+where pitch includes the metal thickness.
 
 ##### Physical scale and Reynolds number
 

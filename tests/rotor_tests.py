@@ -621,6 +621,11 @@ def test_external_wave_correction_warns_for_supersonic_axial_inflow():
     assert blade.ideal_inlet_relative_flow_mach * math.cos(math.radians(blade.ideal_inlet_relative_flow_angle)) > 1.0
 
 
+def test_external_wave_entry_failure_preserves_design_convergence_error():
+    with pytest.raises(rotor_blade_module.DesignConvergenceError, match="no physical weak-wave passage-entry solution"):
+        make_blade(leading_edge_thickness_over_total_pitch=0.95)
+
+
 def test_rotor_default_mixing_solution_follows_premixing_axial_mach():
     blade = make_blade()
 
